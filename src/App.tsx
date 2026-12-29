@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -20,7 +20,7 @@ const LOGOS: Record<string, string> = {
   React: '/logos/react.svg', Vite: '/logos/vite.svg', 'Node.js': '/logos/nodedotjs.svg',
   'Telegram Bot API': '/logos/telegram.svg', MTProto: '/logos/telegram.svg', SQLite: '/logos/sqlite.svg',
   Linux: '/logos/linux.svg', Nginx: '/logos/nginx.svg', Git: '/logos/git.svg', QML: '/logos/qt.svg', Quickshell: '/logos/hyprland.svg',
-  Claude: '/logos/claude.svg', Codex: '/logos/codex.svg', Antigravity: '/logos/antigravity.svg', Figma: '/logos/figma.svg', Muse: '/logos/muse.svg',
+  Claude: '/logos/claude.svg', Codex: '/logos/codex.svg', Antigravity: '/logos/antigravity.svg', Figma: '/logos/figma.svg', Muse: '/logos/muse.svg', TanStack: '/logos/tanstack.svg',
 };
 
 const tools: { name: string; x: number; y: number; r: number }[] = [
@@ -30,34 +30,55 @@ const tools: { name: string; x: number; y: number; r: number }[] = [
   { name: 'SQLite', x: 65, y: 31, r: -6 }, { name: 'Linux', x: 84, y: 35, r: 4 },
   { name: 'Nginx', x: 3, y: 65, r: 4 }, { name: 'Git', x: 22, y: 61, r: -5 }, { name: 'Claude', x: 41, y: 67, r: 6 },
   { name: 'Codex', x: 60, y: 62, r: -3 }, { name: 'Antigravity', x: 79, y: 66, r: 5 }, { name: 'Figma', x: 30, y: 84, r: -4 },
-  { name: 'Muse', x: 55, y: 85, r: 4 },
+  { name: 'Muse', x: 55, y: 85, r: 4 }, { name: 'TanStack', x: 74, y: 84, r: -5 },
 ];
 
 function ToolsBoard() {
   const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
   const [top, setTop] = useState(tools.length);
   const [z, setZ] = useState<Record<string, number>>({});
-  const drag = useRef<{ name: string; startX: number; startY: number; baseX: number; baseY: number } | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ name: string; startX: number; startY: number; baseX: number; baseY: number; active: boolean; timer: number } | null>(null);
+  useEffect(() => {
+    const el = boardRef.current; if (!el) return;
+    const block = (ev: TouchEvent) => { if (drag.current?.active) ev.preventDefault(); };
+    el.addEventListener('touchmove', block, { passive: false });
+    return () => el.removeEventListener('touchmove', block);
+  }, []);
+  const activate = () => {
+    const d = drag.current; if (!d || d.active) return;
+    d.active = true; setDragging(d.name);
+    if (navigator.vibrate) navigator.vibrate(10);
+  };
   const onDown = (name: string) => (e: ReactPointerEvent<HTMLDivElement>) => {
-    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
     const base = offsets[name] ?? { x: 0, y: 0 };
-    drag.current = { name, startX: e.clientX, startY: e.clientY, baseX: base.x, baseY: base.y };
+    const isTouch = e.pointerType === 'touch';
+    drag.current = { name, startX: e.clientX, startY: e.clientY, baseX: base.x, baseY: base.y, active: !isTouch, timer: 0 };
+    if (isTouch) drag.current.timer = window.setTimeout(activate, 350);
+    else { setDragging(name); (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId); }
     setTop((t) => t + 1); setZ((m) => ({ ...m, [name]: top + 1 }));
   };
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current; if (!d) return;
-    setOffsets((m) => ({ ...m, [d.name]: { x: d.baseX + e.clientX - d.startX, y: d.baseY + e.clientY - d.startY } }));
+    const dx = e.clientX - d.startX; const dy = e.clientY - d.startY;
+    if (!d.active) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { window.clearTimeout(d.timer); activate(); }
+      else if (Math.abs(dy) > 12) { window.clearTimeout(d.timer); drag.current = null; return; }
+      else return;
+    }
+    setOffsets((m) => ({ ...m, [d.name]: { x: d.baseX + dx, y: d.baseY + dy } }));
   };
-  const onUp = () => { drag.current = null; };
+  const onUp = () => { if (drag.current) window.clearTimeout(drag.current.timer); drag.current = null; setDragging(null); };
   return (
     <div>
-      <div className="tools-board" aria-label="Tools, drag the cards around">
+      <div className="tools-board" ref={boardRef} aria-label="Tools, drag the cards around">
         {tools.map((tool, i) => {
           const o = offsets[tool.name] ?? { x: 0, y: 0 };
           return (
-            <div key={tool.name} className="tool-polaroid" role="img" aria-label={tool.name}
+            <div key={tool.name} className={`tool-polaroid${dragging === tool.name ? ' dragging' : ''}`} role="img" aria-label={tool.name}
               style={{ left: `${tool.x}%`, top: `${tool.y}%`, zIndex: z[tool.name] ?? i + 1, transform: `translate(${o.x}px, ${o.y}px)` }}
-              onPointerDown={onDown(tool.name)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+              onPointerDown={onDown(tool.name)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}>
               <div className="tool-polaroid-inner" style={{ transform: `rotate(${tool.r}deg)` }}>
                 <img src={LOGOS[tool.name]} alt="" draggable={false} />
                 <span>{tool.name.replace(' Bot API', '')}</span>
@@ -71,6 +92,35 @@ function ToolsBoard() {
   );
 }
 
+const PREVIEWS: Record<string, { img?: string; title: string; desc: string }> = {
+  'https://github.com/ptraxzy': { img: '/previews/github-profile.svg', title: 'github.com/ptraxzy', desc: 'GitHub profile, public repos and contributions.' },
+  'https://github.com/ptraxzy/docforge': { img: '/previews/docforge.svg', title: 'ptraxzy/docforge', desc: 'Documentation tool on GitHub.' },
+  'https://github.com/ptraxzy/hyprland-slate': { img: '/previews/hyprland-slate.svg', title: 'ptraxzy/hyprland-slate', desc: 'Hyprland desktop setup on GitHub.' },
+  'https://github.com/ptraxzy/photobox': { img: '/previews/photobox.svg', title: 'ptraxzy/photobox', desc: 'Web photobox on GitHub.' },
+  'mailto:putraagifary12@gmail.com': { title: 'putraagifary12@gmail.com', desc: 'Send me an email about a project.' },
+};
+
+function PreviewLink({ href, className, children, label, align = 'center' }: { href: string; className?: string; children: React.ReactNode; label?: string; align?: 'center' | 'left' | 'right' }) {
+  const [show, setShow] = useState(false);
+  const preview = PREVIEWS[href];
+  const enabled = () => window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 721px)').matches;
+  return (
+    <a href={href} className={`preview-link ${className ?? ''}`} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" aria-label={label}
+      onMouseEnter={() => { if (preview && enabled()) setShow(true); }}
+      onMouseLeave={() => setShow(false)}
+      onFocus={() => { if (preview && enabled()) setShow(true); }}
+      onBlur={() => setShow(false)}>
+      {children}
+      {preview && show && (
+        <span className={`link-preview link-preview-${align}`} role="tooltip">
+          {preview.img && <img src={preview.img} alt="" loading="lazy" />}
+          <strong>{preview.title}</strong>
+          <small>{preview.desc}</small>
+        </span>
+      )}
+    </a>
+  );
+}
 function TechTag({ name }: { name: string }) {
   const logo = LOGOS[name];
   return <li>{logo && <img src={logo} alt="" width={14} height={14} loading="lazy" />}<span>{name}</span></li>;
@@ -122,8 +172,8 @@ function Hero({ onScrollToProjects }: { onScrollToProjects: () => void }) {
           <span>MUHAMMAD</span><span>PUTRA</span>
         </h1>
         <div className="editorial-socials" aria-label="Contact links">
-          <a href="https://github.com/ptraxzy" target="_blank" rel="noreferrer" aria-label="GitHub"><CodeXml size={17} /></a>
-          <a href="mailto:putraagifary12@gmail.com" aria-label="Email"><Mail size={17} /></a>
+          <PreviewLink href="https://github.com/ptraxzy" label="GitHub" align="left"><CodeXml size={17} /></PreviewLink>
+          <PreviewLink href="mailto:putraagifary12@gmail.com" label="Email" align="left"><Mail size={17} /></PreviewLink>
         </div>
         <div className="editorial-meta">
           <p>SOFTWARE DEVELOPER, MALANG</p>
@@ -154,7 +204,7 @@ function Sections() {
       gsap.utils.toArray<HTMLElement>('.editorial-project').forEach((row) => {
         gsap.timeline({ scrollTrigger: { trigger: row, start: 'top 90%', once: true } })
           .fromTo(row, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 })
-          .from(row.querySelectorAll('.editorial-project-topline, .editorial-project-core > *, .editorial-project-footer'), { y: 26, autoAlpha: 0, stagger: 0.09, duration: 0.65, ease: 'power3.out' }, '-=0.15');
+          .from(row.querySelectorAll('.editorial-project-topline, .editorial-project-core > *, .editorial-project-footer'), { y: 18, autoAlpha: 0, stagger: 0.09, duration: 0.65, ease: 'power3.out', clearProps: 'transform' }, '-=0.15');
       });
       gsap.from('.tool-polaroid-inner', { scale: 0.5, autoAlpha: 0, y: 40, stagger: { each: 0.05, from: 'random' }, duration: 0.7, ease: 'back.out(1.7)', scrollTrigger: { trigger: '.tools-board', start: 'top 85%', once: true }, clearProps: 'scale,translate' });
     }, el);
@@ -170,7 +220,7 @@ function Sections() {
           <div className="editorial-about-copy editorial-reveal">
             <p>I am Putra, a software developer from Malang. Most of my work is Telegram bots and the services behind them: payments, stock, admin panels, and the boring parts that decide whether a system survives real users.</p>
             <p>I run my own server, read my own logs, and fix what breaks. If it is on this page, it either runs in production or the code is public.</p>
-            <a className="editorial-text-link" href="https://github.com/ptraxzy" target="_blank" rel="noreferrer">github.com/ptraxzy <ArrowUpRight size={17} /></a>
+            <PreviewLink className="editorial-text-link" href="https://github.com/ptraxzy">github.com/ptraxzy <ArrowUpRight size={17} /></PreviewLink>
           </div>
         </div>
       </section>
@@ -200,7 +250,7 @@ function Sections() {
               <div className="editorial-project-footer">
                 <ul>{project.stack.map((item) => <TechTag key={item} name={item} />)}</ul>
                 {project.link ? (
-                  <a className="editorial-project-link" href={project.link} target="_blank" rel="noreferrer">{project.linkLabel} <ArrowUpRight size={16} /></a>
+                  <PreviewLink className="editorial-project-link" href={project.link} align="right">{project.linkLabel} <ArrowUpRight size={16} /></PreviewLink>
                 ) : (
                   <span className="editorial-project-private"><Lock size={14} /> Private project</span>
                 )}
@@ -219,10 +269,10 @@ function Sections() {
       <section className="editorial-contact" id="contact">
         <div className="editorial-contact-top editorial-reveal"><span>Open to selected work</span><span>Bots, tools, web</span></div>
         <h2 className="editorial-reveal">HAVE A PROJECT<br /><em>IN MIND?</em></h2>
-        <a className="editorial-contact-link editorial-reveal" href="mailto:putraagifary12@gmail.com">Email me <ArrowUpRight size={28} /></a>
+        <PreviewLink className="editorial-contact-link editorial-reveal" href="mailto:putraagifary12@gmail.com">Email me <ArrowUpRight size={28} /></PreviewLink>
         <div className="editorial-contact-links editorial-reveal">
-          <a href="https://github.com/ptraxzy" target="_blank" rel="noreferrer"><CodeXml size={18} /> github.com/ptraxzy <ArrowUpRight size={15} /></a>
-          <a href="mailto:putraagifary12@gmail.com"><Mail size={18} /> putraagifary12@gmail.com <ArrowUpRight size={15} /></a>
+          <PreviewLink href="https://github.com/ptraxzy"><CodeXml size={18} /> github.com/ptraxzy <ArrowUpRight size={15} /></PreviewLink>
+          <PreviewLink href="mailto:putraagifary12@gmail.com"><Mail size={18} /> putraagifary12@gmail.com <ArrowUpRight size={15} /></PreviewLink>
         </div>
         <footer className="editorial-footer editorial-reveal">
           <span>© {new Date().getFullYear()} Muhammad Putra</span>

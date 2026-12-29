@@ -585,3 +585,79 @@ button {
 .tool-polaroid:hover .tool-polaroid-inner{transform:rotate(0deg) scale(1.1) translateY(-4px)!important;box-shadow:0 24px 48px rgba(60,50,30,.22)}
 .tools-reset{color:#8d897f}
 .tools-reset:hover{color:var(--accent)}
+
+/* v18 mobile layout fix 360-430px */
+html,body{overflow-x:clip}
+@media (width<=720px){
+  /* hero */
+  .editorial-frame{min-height:min(74svh,640px)}
+  .editorial-name{font-size:clamp(40px,12.4vw,72px);top:64%}
+  .editorial-meta{max-width:min(190px,52vw)}
+  .editorial-statement button{align-self:flex-start}
+  /* about + achievements */
+  .editorial-about{padding:72px 0 56px}
+  .editorial-achievements{padding:0 18px 4px}
+  .achievement-thumb{width:min(240px,72vw)}
+  .achievement-copy small{max-width:100%}
+  /* projects: topline stacked, footer stacked, no overlap */
+  .editorial-work{padding:64px 0 72px}
+  .editorial-section-heading{margin-bottom:40px}
+  .editorial-project{padding:20px 2px 24px}
+  .editorial-project-topline{flex-direction:column;align-items:flex-start;gap:6px;line-height:1.5}
+  .editorial-project-topline span:last-child{letter-spacing:.06em}
+  .editorial-project-core{padding:16px 0 18px;gap:12px}
+  .editorial-project h3{font-size:clamp(30px,9.2vw,40px);line-height:.95;overflow-wrap:break-word}
+  .editorial-project-core p{font-size:15px}
+  .editorial-project-footer{flex-direction:column;align-items:flex-start;gap:14px}
+  .editorial-project-footer ul{width:100%}
+  .editorial-project-link,.editorial-project-private{flex:none}
+  .editorial-project:hover .editorial-project-core,
+  .editorial-project:hover .editorial-project-topline,
+  .editorial-project:hover .editorial-project-footer{transform:none}
+  /* stack / tools board: 4-column grid positions inside board */
+  .editorial-stack{padding:64px 18px 56px}
+  .tools-board{height:640px;margin-top:36px}
+  .tool-polaroid{width:78px}
+  .tool-polaroid img{width:42px;height:42px}
+  .tool-polaroid-inner{padding:12px 6px 8px;gap:7px}
+  .tool-polaroid span{font-size:10px;overflow-wrap:anywhere}
+  .tool-polaroid:nth-child(4n+1){left:0!important}
+  .tool-polaroid:nth-child(4n+2){left:26%!important}
+  .tool-polaroid:nth-child(4n+3){left:52%!important}
+  .tool-polaroid:nth-child(4n){left:calc(100% - 78px)!important}
+  .tool-polaroid:nth-child(-n+4){top:0!important}
+  .tool-polaroid:nth-child(n+5):nth-child(-n+8){top:21%!important}
+  .tool-polaroid:nth-child(n+9):nth-child(-n+12){top:42%!important}
+  .tool-polaroid:nth-child(n+13):nth-child(-n+16){top:63%!important}
+  .tool-polaroid:nth-child(n+17){top:84%!important}
+  .tool-polaroid:nth-child(17){left:26%!important}
+  .tool-polaroid:nth-child(18){left:52%!important}
+  /* contact */
+  .editorial-contact-top{flex-wrap:wrap;padding-bottom:44px}
+  .editorial-contact-link{font-size:clamp(24px,7.4vw,34px);margin:34px 0 40px}
+  .editorial-contact-links a{font-size:12.5px}
+  .editorial-footer{gap:8px 16px}
+}
+
+/* hover link previews, desktop only */
+.preview-link{position:relative}
+.link-preview{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);width:264px;background:#fff;color:var(--ink);border:1px solid #e2dccb;border-radius:14px;box-shadow:0 24px 54px rgba(40,32,18,.28);padding:10px;display:flex;flex-direction:column;gap:5px;z-index:80;pointer-events:none;text-transform:none;letter-spacing:0;animation:linkPreviewIn .28s cubic-bezier(.22,1,.36,1)}
+.link-preview-left{left:0;transform:none}
+.link-preview-right{left:auto;right:0;transform:none}
+.link-preview img{width:100%;height:128px;object-fit:cover;border-radius:9px;display:block;background:#eee}
+.link-preview strong{font:700 13px/1.3 Inter,Arial,sans-serif}
+.link-preview small{color:#6f6a5f;font:400 12px/1.45 Inter,Arial,sans-serif}
+@keyframes linkPreviewIn{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+@media (hover:none),(pointer:coarse),(width<=720px){.link-preview{display:none!important}}
+
+/* v19 project overlap final + board scroll-friendly drag */
+@media (width<=720px){
+  .editorial-name{font-size:clamp(38px,11.6vw,68px)}
+  .editorial-project{padding:22px 2px 30px}
+  .editorial-project-core{padding:24px 0 20px}
+  .editorial-project h3{line-height:1.04}
+  .tools-board{touch-action:pan-y}
+  .tool-polaroid{touch-action:pan-y;-webkit-touch-callout:none}
+  .tool-polaroid.dragging{touch-action:none}
+  .tool-polaroid.dragging .tool-polaroid-inner{transform:rotate(0deg) scale(1.12)!important;box-shadow:0 26px 50px rgba(60,50,30,.3)}
+}
