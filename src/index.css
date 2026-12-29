@@ -110,7 +110,7 @@ button {
   white-space:nowrap;
   pointer-events:none;
   font-family:Arial,Helvetica,sans-serif;
-  font-size:clamp(64px,11.5vw,176px);
+  font-size:clamp(60px,10.5vw,160px);
   font-weight:900;
   line-height:.78;
   position:absolute;
@@ -591,7 +591,7 @@ html,body{overflow-x:clip}
 @media (width<=720px){
   /* hero */
   .editorial-frame{min-height:min(74svh,640px)}
-  .editorial-name{font-size:clamp(40px,12.4vw,72px);top:67%}
+  .editorial-name{font-size:clamp(40px,12.4vw,72px);top:75%}
   .editorial-meta{max-width:min(190px,52vw)}
   .editorial-statement button{align-self:flex-start}
   /* about + achievements */
